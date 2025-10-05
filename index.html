@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Word Search Generator</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"/>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+
+  <style>
+    body {
+      background-color: #f9f9f9;
+	  
+    }
+    h2 {
+      background-color: #0074c1;
+      color: white;
+      padding: 10px;
+      text-align: center;
+      border-radius: 5px;
+    }
+    .puzzle-container {
+      margin-top: .5rem;
+      position: relative; /* Establish stacking context */
+      display: inline-block;
+      margin-left: auto;
+      margin-right: auto;
+
+    }
+	
+    .grid {
+      display: grid;
+      font-family: Arial, sans-serif;
+      font-size: 22px;
+      font-weight: 500;
+      text-transform: uppercase;
+      border: 2px solid #000;
+      padding: 0px 3px 5px 3px;
+      position: relative;
+      z-index: 2;
+	   white-space: nowrap;
+    }
+.grid div { width: 24px; height: 24px; line-height: 24px; font-size: 22px; font-weight: 500; text-transform: uppercase; text-align: center; border: 1px solid transparent; padding: 0; margin: 0; /* Removed: overflow: hidden; and white-space: nowrap; */ }
+    .highlight-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+	  margin-top:-1px;
+	
+      pointer-events: none;
+      overflow: visible;
+      z-index: 1;
+    }
+
+
+    .highlight-overlay rect {
+      fill: rgba(128, 128, 128, 0.4);
+    }
+    .info-box {
+      border: 1px solid #0074c1;
+      background-color: #eef6fc;
+      padding: 15px;
+      font-size: 15px;
+    }
+    .word-list {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      column-gap: 30px;
+      font-size: 16px;
+      font-family: Arial, sans-serif;
+      margin-top: 10px;
+      text-align: center;
+      white-space: pre;
+	  line-height: 1.6; 
+    }
+    canvas { display: none; }
+
+    .preview-section-wrapper {
+        /*display: grid;
+    grid-template-columns: 1fr 1fr; */
+    gap: 40px;
+    justify-content: center;
+    align-items: flex-start;
+    margin-top: 20px;
+    }
+    @media (min-width: 768px) {
+        .preview-section-wrapper {
+            grid-template-columns: 1fr 1fr;
+        }
+    }
+    .preview-column {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+    /* New style for trivia in preview/PDF */
+    .trivia-box { margin-top: 15px; margin-bottom: 10px; padding: 8px 12px; border: 2px solid #000; border-radius: 8px; font-style: italic; font-weight: 600; font-size: 14px; line-height: 1.5; text-align: center; margin-left: auto; margin-right: auto; max-width: 500px; /* Re-apply filter */ filter: grayscale(100%); }
+  </style>
+</head>
+<body class="p-4">
+  <div class="container">
+    <h2>Word Search Puzzle Generator</h2>
+    <div class="row mt-4">
+      <div class="col-md-8">
+        <form id="generatorForm">
+          <div class="mb-3">
+            <label for="level" class="form-label fw-bold">Level:</label>
+            <select id="level" class="form-select">
+              <option value="basic">Basic</option>
+              <option value="intermediate">Intermediate</option>
+              <option value="advanced" selected>Advanced</option>
+            </select>
+          </div>
+          <div class="mb-3">
+  <label for="title" class="form-label fw-bold">Puzzle Title:</label>
+  <textarea id="title" class="form-control" rows="2" placeholder="Enter a puzzle title or subtitle... (supports line breaks)"></textarea>
+</div>
+		  <div class="mb-3">
+            <label for="welcomeMessage" class="form-label fw-bold">Welcome Page Message:</label>
+            <textarea id="welcomeMessage" class="form-control" rows="5" placeholder="Enter your welcome/introduction message..."></textarea>
+          </div>
+		  
+		  <div class="mb-3">
+  <label for="howToPlayText" class="form-label fw-bold">How to Play Instructions:</label>
+  <textarea id="howToPlayText" class="form-control" rows="5" placeholder="Enter your custom how-to-play instructions..."></textarea>
+</div>
+
+<div class="mb-3">
+  <label for="howToPlayImage" class="form-label fw-bold">Upload Sample Puzzle Image:</label>
+  <input type="file" class="form-control" id="howToPlayImage" accept="image/*" />
+</div>
+
+
+          <div class="mb-3">
+            <label for="tocInput" class="form-label fw-bold">Table of Contents (one topic per line)</label>
+            <textarea id="tocInput" class="form-control" rows="8" placeholder="Example:
+Animals (Puzzles 1-10)
+Countries (Puzzles 11-20)
+Sports (Puzzles 21-30)
+..."></textarea>
+          </div>
+          <div class="mb-3">
+            <label for="triviaInput" class="form-label fw-bold">Trivia (one fact per puzzle, one line per fact)</label>
+            <textarea id="triviaInput" class="form-control" rows="8" placeholder="Example:
+A group of cats is called a clowder. (For Puzzle 1)
+The capital of Australia is Canberra. (For Puzzle 2)
+Basketball was invented in 1891. (For Puzzle 3)
+..."></textarea>
+          </div>
+		  <div class="mb-3">
+  <label for="thankYouMessage" class="form-label fw-bold">Thank You Page Message:</label>
+  <textarea id="thankYouMessage" class="form-control" rows="5" placeholder="Enter your thank you / closing message..."></textarea>
+</div>
+
+          <div class="mb-3">
+            <label for="numPuzzles" class="form-label fw-bold">Number of Puzzles:</label>
+            <input type="number" id="numPuzzles" class="form-control" value="1" min="1" max="200"/>
+          </div>
+          <div class="mb-3">
+            <label for="words" class="form-label fw-bold">Enter your word list</label>
+            <ul class="small mb-1">
+              <li>Use a comma or press enter between words.</li>
+              <li>Or import from an Excel (.xlsx, .xls) or CSV file (words in first column).</li>
+              <li>Minimum word length: 3 letters</li>
+              <li>Maximum word length: 20 letters</li>
+              <li>Recommended number of words: 9 per puzzle</li>
+             
+            </ul>
+            <div class="input-group mb-2">
+                <input type="file" class="form-control" id="excelFileInput" accept=".xlsx, .xls, .csv">
+                <label class="input-group-text" for="excelFileInput">Import Excel/CSV</label>
+            </div>
+            <textarea id="words" class="form-control" rows="6" placeholder="word1, word2, word3"></textarea>
+            <small id="rules" class="text-muted d-block mt-1"></small>
+          </div>
+          <div class="mb-3 small text-muted">
+            <p><strong>Please note:</strong></p>
+            <ul>
+              <li>Too many or long words may not be placed in the puzzle. Please verify the output.</li>
+              <li>Generating a large number of puzzles (e.g., 100) may take some time. Please be patient.</li>
+            </ul>
+          </div>
+          <button type="submit" class="btn btn-primary">Create Worksheet</button>
+        </form>
+      </div>
+      <div class="col-md-4">
+        <div class="info-box">
+          <h6 class="fw-bold text-primary" id="levelTitle">Level - Advanced</h6>
+          <ul class="mb-0" id="levelDetails">
+            <li>16 rows × 16 columns grid</li>
+            <li>Words hidden across, down, diagonally, and backwards</li>
+            <li>Smallest font size</li>
+            <li>Recommended for grades 5 and up</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+<div class="row mt-4">
+  <div class="col-md-12">
+    <div class="progress" style="height: 25px;">
+      <div id="progressBar" 
+           class="progress-bar progress-bar-striped progress-bar-animated bg-success" 
+           role="progressbar" 
+           style="width: 0%;" 
+           aria-valuemin="0" aria-valuemax="100">
+        0%
+      </div>
+    </div>
+  </div>
+</div>
+
+    <div class="row mt-4">
+      <div class="col-md-12 text-center">
+        <h5 class="text-center mt-3">Preview</h5>
+        <div class="preview-section-wrapper">
+            <div class="preview-column">
+                <div id="puzzlePreview" class="my-3"></div>
+            </div>
+            <div class="preview-column">
+                <div id="solutionPreview" class="my-3"></div>
+            </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://unpkg.com/xlsx/dist/xlsx.full.min.js"></script>
+
+  <script>
+    const rulesMap = {
+      basic: { 
+        min: 3, 
+        max: 20, 
+        count: 9, 
+        rows: 8, 
+        title: "Level - Basic",
+        details: [
+          "8 rows × 8 columns grid", 
+          "Words hidden across and down only",
+          "No backwards words",
+          "Largest font size",
+          "Recommended for grades 1 and 2"
+        ]
+      },
+      intermediate: { 
+        min: 3, 
+        max: 20, 
+        count: 9, 
+        rows: 12, 
+        title: "Level - Intermediate",
+        details: [
+          "12 rows × 12 columns grid", 
+          "Words hidden across, down, and diagonally",
+          "No backwards words",
+          "Medium font size",
+          "Recommended for grades 2 - 4"
+        ]
+      },
+      advanced: { 
+        min: 3, 
+        max: 20, 
+        count: 20, 
+        rows: 20, 
+        title: "Level - Advanced",
+        details: [
+          "16 rows × 16 columns grid", 
+          "Words hidden across, down, diagonally, and backwards",
+          "Smallest font size",
+          "Recommended for grades 5 and up"
+        ]
+      },
+    };
+
+    const form = document.getElementById('generatorForm');
+    const rulesText = document.getElementById('rules');
+    const levelEl = document.getElementById('level');
+    const previewPuzzle = document.getElementById('puzzlePreview');
+    const previewSolution = document.getElementById('solutionPreview');
+    const levelTitleEl = document.getElementById('levelTitle');
+    const levelDetailsEl = document.getElementById('levelDetails');
+    const numPuzzlesEl = document.getElementById('numPuzzles');
+    const wordsTextarea = document.getElementById('words'); 
+    const excelFileInput = document.getElementById('excelFileInput');
+
+    function updateRules() {
+      const r = rulesMap[levelEl.value];
+      rulesText.textContent = `Minimum word length: ${r.min} letters | Maximum: ${r.max} | Recommended: ${r.count} per puzzle`; 
+      
+      levelTitleEl.textContent = r.title;
+      levelDetailsEl.innerHTML = r.details.map(detail => `<li>${detail}</li>`).join('');
+    }
+    updateRules();
+    levelEl.addEventListener('change', updateRules);
+
+    function shuffleArray(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+    }
+
+    excelFileInput.addEventListener('change', (event) => {
+        const file = event.target.files[0];
+        if (!file) {
+            return;
+        }
+
+        const reader = new FileReader();
+
+        reader.onload = (e) => {
+            try {
+                const data = new Uint8Array(e.target.result);
+                const workbook = XLSX.read(data, { type: 'array' });
+
+                const firstSheetName = workbook.SheetNames[0];
+                const worksheet = workbook.Sheets[firstSheetName];
+
+                const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+
+                let importedWords = [];
+                jsonData.forEach(row => {
+                    if (row[0]) {
+                        importedWords.push(String(row[0]).trim());
+                    }
+                });
+                
+                wordsTextarea.value = (wordsTextarea.value.trim() ? wordsTextarea.value.trim() + '\n' : '') + importedWords.join('\n');
+                alert(`Successfully imported ${importedWords.length} words from ${file.name}.`);
+
+            } catch (error) {
+                console.error("Error reading Excel file:", error);
+                alert("Error reading file. Please ensure it's a valid Excel or CSV file with words in the first column.");
+                wordsTextarea.value = '';
+            }
+        };
+
+        reader.onerror = (e) => {
+            console.error("FileReader error:", e);
+            alert("Error reading file. Could not load the file.");
+            wordsTextarea.value = '';
+        };
+
+        reader.readAsArrayBuffer(file);
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+	  
+	   const progressBar = document.getElementById("progressBar");
+  progressBar.style.width = "0%";
+  progressBar.textContent = "0%";
+  progressBar.setAttribute("aria-valuenow", 0);
+  
+      const baseTitle = document.getElementById('title').value || "Word Search Puzzle";
+      const level = levelEl.value;
+      const { min, max, count, rows } = rulesMap[level];
+      const wordInput = wordsTextarea.value; 
+      let validWords = wordInput.split(/[\n,]+/).map(w => w.trim()).filter(Boolean);
+
+      validWords = validWords.filter(w => w.length >= min && w.length <= max);
+
+      const numPuzzles = parseInt(numPuzzlesEl.value, 10);
+	  
+      // --- NEW TRIVIA PARSING ---
+ let firstPuzzlePage = 4; // Page 1 = Welcome, 2 = TOC, 3 = How to Play, 4 = First Puzzle
+const triviaText = document.getElementById("triviaInput").value.trim();
+const triviaList = triviaText.split('\n').map(l => l.trim()).filter(Boolean);
+
+// === HOW TO PLAY PARSING ===
+const howToPlayText = document.getElementById("howToPlayText").value.trim();
+let howToPlayImageBase64 = "";
+
+const howToPlayImageInput = document.getElementById("howToPlayImage");
+if (howToPlayImageInput.files && howToPlayImageInput.files[0]) {
+  const imgFile = howToPlayImageInput.files[0];
+  const reader = new FileReader();
+
+  await new Promise((resolve) => {
+    reader.onload = function (e) {
+      howToPlayImageBase64 = e.target.result;
+      resolve();
+    };
+    reader.readAsDataURL(imgFile);
+  });
+}
+
+
+       const wordsNeeded = numPuzzles * count;
+
+  if (validWords.length < wordsNeeded) {
+    alert(`You need at least ${wordsNeeded} valid words to generate ${numPuzzles} unique puzzles with ${count} words each. You currently have ${validWords.length} words.`);
+    return;
+  }
+  
+  // 1. --- PARSE TOC TITLES ---
+  const tocText = document.getElementById("tocInput").value.trim();
+  let puzzleTitles = [baseTitle]; // Default title in case TOC is empty
+  
+  if (tocText) {
+      puzzleTitles = tocText.split("\n")
+                            .map(l => {
+                                // Extract the title part, ignoring the (Puzzles X-Y) part
+                                const match = l.match(/^(.*?)(?:\s*\(\s*Puzzles?\s*(\d+)\s*[-–—]\s*(\d+)\s*\))?\s*$/i);
+                                return match ? match[1].trim() : l.trim();
+                            })
+                            .filter(Boolean);
+  }
+  // Fallback: If no valid titles were parsed, use the baseTitle for all
+  if (puzzleTitles.length === 0) {
+      puzzleTitles = [baseTitle];
+  }
+  
+  // Calculate how many puzzles per TOC entry. 
+const puzzlesPerTitleGroup = 10;
+  
+
+   const { jsPDF } = window.jspdf;
+  const doc = new jsPDF('p', 'pt', [612, 792]); // replace
+  
+  // === Add Welcome Page ===
+  const welcomeText = document.getElementById("welcomeMessage").value || "Welcome to this Word Search Puzzle Book!";
+  doc.setFont("helvetica", "bold"); // match puzzle/solution font
+  doc.setFontSize(22);
+doc.text(baseTitle, doc.internal.pageSize.getWidth() / 2, 150, { align: "center" });
+
+  doc.setFont("helvetica", "normal"); // consistent font
+  doc.setFontSize(14);
+  doc.text(welcomeText, doc.internal.pageSize.getWidth() / 2, 220, {
+    align: "center",
+    maxWidth: 450
+  });
+
+// Optional logo at bottom
+// doc.addImage(logoBase64, "PNG", (doc.internal.pageSize.getWidth() - 100) / 2, 650, 100, 100);
+
+
+
+doc.addPage(); // New page after welcome
+
+// Match puzzle/solution sans-serif look
+doc.setFont("helvetica", "bold");
+doc.setFontSize(20);
+const pageWidth = doc.internal.pageSize.getWidth();
+doc.text("Contents", pageWidth / 2, 100, { align: "center" });
+
+doc.setFont("helvetica", "normal");
+doc.setFontSize(14);
+const tocPage = doc.getNumberOfPages();
+let solutionsTocY = null;
+
+
+// Layout constants (KDP-safe margins)
+const leftX = 90;                 // left margin
+const rightX = pageWidth - 90;    // right margin
+let y = 150;
+const lineGap = 28;
+
+// The FIRST puzzle page will be the very next page we add after this TOC page
+
+
+if (tocText) {
+  const lines = tocText.split("\n").map(l => l.trim()).filter(Boolean);
+
+  lines.forEach(line => {
+    // Parse titles like: "Topic Name (Puzzles 11–20)" or "Puzzles 11-20"
+    const m = line.match(/^(.*?)(?:\(\s*Puzzles?\s*(\d+)\s*[-–—]\s*(\d+)\s*\))?\s*$/i);
+    const title = (m ? m[1] : line).trim();
+
+    // Compute page number from the starting puzzle index (if present)
+    let pageNumStr = "";
+    let computedPage = null;
+
+    if (m && m[2]) {
+      const startIdx = parseInt(m[2], 10); // e.g. 11 from "(Puzzles 11–20)"
+      computedPage = firstPuzzlePage + (startIdx - 1);
+      pageNumStr = String(computedPage);
+    }
+
+    // Draw title
+    const titleW = doc.getTextWidth(title);
+    const pageNumW = doc.getTextWidth(pageNumStr || "");
+    const minGap = 10; // spacing between title and number
+    const availableWidth = rightX - leftX;
+
+    if (titleW + minGap + pageNumW < availableWidth) {
+      doc.text(title, leftX, y);
+
+      let dotX = leftX + titleW + 6;
+      const maxDotX = rightX - pageNumW - 6;
+
+      while (dotX < maxDotX) {
+        doc.text(".", dotX, y);
+        dotX += 3;
+      }
+
+      if (pageNumStr) {
+        doc.text(pageNumStr, rightX, y, { align: "right" });
+      }
+    } else {
+      doc.text(title, leftX, y);
+
+      if (pageNumStr) {
+        doc.text(pageNumStr, rightX, y + 12, { align: "right" });
+      }
+    }
+
+    y += lineGap;
+  });
+
+  // === Add Solutions entry ===
+
+const solutionsStartPage = firstPuzzlePage + numPuzzles;
+
+doc.text("Solutions", leftX, y);
+let dotX = leftX + doc.getTextWidth("Solutions") + 6;
+while (dotX < rightX - doc.getTextWidth(String(solutionsStartPage)) - 6) { 
+  doc.text(".", dotX, y); 
+  dotX += 3; 
+}
+doc.text(String(solutionsStartPage), rightX, y, { align: "right" });
+y += lineGap;
+
+} else {
+  // Fallback: minimal two-line TOC if user left the box empty
+  doc.text("Word Search Puzzles", leftX, y);
+  let dotX = leftX + doc.getTextWidth("Word Search Puzzles") + 6;
+  while (dotX < rightX - doc.getTextWidth("4") - 6) { doc.text(".", dotX, y); dotX += 3; }
+  doc.text("4", rightX, y, { align: "right" });
+  y += lineGap;
+
+  // The actual page number for solutions is calculated later, but a placeholder can be used here.
+  doc.text("Solutions", leftX, y);
+  dotX = leftX + doc.getTextWidth("Solutions") + 6;
+  while (dotX < rightX - doc.getTextWidth("104") - 6) { doc.text(".", dotX, y); dotX += 3; }
+  doc.text("104", rightX, y, { align: "right" }); 
+}
+
+// Move to puzzles
+
+// === Add How to Play Page ===
+if (howToPlayText || howToPlayImageBase64) {
+  doc.addPage();
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(22);
+  doc.text("How to Play", doc.internal.pageSize.getWidth() / 2, 100, { align: "center" });
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(13);
+  const splitText = doc.splitTextToSize(howToPlayText, 460);
+  doc.text(splitText, doc.internal.pageSize.getWidth() / 2, 140, {
+    align: "center",
+    maxWidth: 460,
+  });
+
+  if (howToPlayImageBase64) {
+    const imgWidth = 300;
+    const imgHeight = 300;
+    const imgX = (doc.internal.pageSize.getWidth() - imgWidth) / 2;
+    const imgY = 160 + splitText.length * 18;
+
+    doc.addImage(howToPlayImageBase64, "PNG", imgX, imgY, imgWidth, imgHeight);
+  }
+}
+//const computedPage = firstPuzzlePage + (startIdx - 1);
+
+doc.addPage();
+
+
+      const canvasOptions = { scale: 1.5, backgroundColor: '#ffffff' };
+
+   
+  const addImageToPdf = (canvas, pageLabel, currentTrivia, addPageBefore = true) => {
+      if (addPageBefore) {
+        doc.addPage();
+      }
+
+      const imgProps = doc.getImageProperties(canvas);
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const pageHeight = doc.internal.pageSize.getHeight();
+      
+      let imgWidth = pageWidth - 80; // 40pt margins left/right
+let imgHeight = (imgProps.height * imgWidth) / imgProps.width;
+
+if (imgHeight > pageHeight - 80) {
+  imgHeight = pageHeight - 80; // 40pt margins top/bottom
+  imgWidth = (imgProps.width * imgHeight) / imgProps.height;
+}
+
+// Center the puzzle
+const marginX = (pageWidth - imgWidth) / 2;
+let marginY = (pageHeight - imgHeight) / 2;
+
+      // New: Add Trivia to PDF
+      if (currentTrivia) {
+          doc.setFont("helvetica", "bolditalic");
+          doc.setFontSize(10);
+          
+          // Calculate max width for the trivia text
+          const triviaMaxWidth = imgWidth * 0.85; 
+          const triviaX = pageWidth / 2; // Center it
+
+          // The y-coordinate is tricky, place it at the top margin (20pt)
+          let triviaY = 30; 
+          
+          const splitTrivia = doc.splitTextToSize(currentTrivia, triviaMaxWidth);
+          /* doc.text(splitTrivia, triviaX, triviaY, { 
+              align: "center"
+          }); */
+          
+          // Find the y-coordinate after drawing the trivia, and increase marginY for the image
+          const lastLineY = triviaY + (splitTrivia.length - 1) * doc.getLineHeight() * 0.75;
+          
+          // A little extra space after the trivia
+          marginY = lastLineY - 5; 
+      }
+      
+      // The image is placed below the trivia/title block
+      doc.addImage(canvas, 'PNG', marginX, marginY, imgWidth, imgHeight);
+  };
+
+      const generatedPuzzleData = [];
+  for (let i = 0; i < numPuzzles; i++) {
+    const progress = Math.round(((i + 1) / numPuzzles) * 100);
+    progressBar.style.width = progress + "%";
+    progressBar.textContent = progress + "%";
+    progressBar.setAttribute("aria-valuenow", progress);
+
+    // Let UI refresh
+    await new Promise(resolve => setTimeout(resolve, 30));
+    const wordsForThisPuzzle = validWords.slice(i * count, (i * count) + count);
+    if (wordsForThisPuzzle.length < count) {
+        console.warn(`Not enough words for Puzzle #${i + 1}. Skipping.`);
+        break;
+    }
+
+    // 2. --- DETERMINE TITLE FOR PUZZLE ---
+    const titleGroupIndex = Math.floor(i / puzzlesPerTitleGroup); 
+    const currentTitle = puzzleTitles[titleGroupIndex] || baseTitle;
+    
+    // 3. --- USE CUSTOM TITLE ---
+    const puzzleTitle = `${currentTitle} #${i + 1}`; 
+    
+    // 4. --- GET TRIVIA ---
+    const currentTrivia = triviaList[i] || '';
+
+
+    const puzzleData = generateWordSearch(rows, rows, wordsForThisPuzzle, level);
+    generatedPuzzleData.push(puzzleData);
+
+    // Render for Preview
+    renderGrid(previewPuzzle, puzzleData.grid, puzzleData.placedWords, puzzleTitle, false, false, currentTrivia);
+    const puzzleCanvas = await html2canvas(previewPuzzle, canvasOptions);
+    
+    addImageToPdf(puzzleCanvas, puzzleTitle, currentTrivia, i !== 0); 
+  }
+      
+     // === NEW SOLUTIONS LAYOUT: 6 per page, 2 columns × 3 rows ===
+	 const solutionCanvasOptions = { scale: 4.2, backgroundColor: '#ffffff' }; 
+	 const solutionsStart = doc.getNumberOfPages() + 1;
+
+if (solutionsTocY !== null) {
+  const currentPage = doc.getNumberOfPages();
+  doc.setPage(tocPage);
+  doc.text(String(solutionsStart), rightX, solutionsTocY, { align: "right" });
+  doc.setPage(currentPage);
+}
+for (let i = 0; i < generatedPuzzleData.length; i += 6) {
+  const solutionGroupWrapper = document.createElement('div');
+  solutionGroupWrapper.style.display = 'grid';
+  solutionGroupWrapper.style.gridTemplateColumns = '1fr 1fr';
+  solutionGroupWrapper.style.gridGap = '1px';
+  solutionGroupWrapper.style.width = '460px';
+  solutionGroupWrapper.style.margin = '0 auto';
+solutionGroupWrapper.style.padding = '5px 0';
+
+  for (let j = 0; j < 6; j++) {
+    const index = i + j;
+    if (index >= generatedPuzzleData.length) break;
+
+    const data = generatedPuzzleData[index];
+    const singleDiv = document.createElement('div');
+    singleDiv.style.display = 'flex';
+    singleDiv.style.flexDirection = 'column';
+    singleDiv.style.alignItems = 'center';
+    singleDiv.style.justifyContent = 'center';
+    singleDiv.style.padding = '0px';
+
+   renderGrid(singleDiv, data.grid, data.placedWords, `Solution #${index + 1}`, true, true, null); // No trivia for solution
+    solutionGroupWrapper.appendChild(singleDiv);
+  }
+
+  document.body.appendChild(solutionGroupWrapper); // required for html2canvas to work
+
+ const groupCanvas = await html2canvas(solutionGroupWrapper, solutionCanvasOptions); 
+
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const imgProps = doc.getImageProperties(groupCanvas);
+  const maxWidth = pageWidth * 0.9;
+  const imgWidth = Math.min(maxWidth, imgProps.width);
+  const imgHeight = (imgProps.height * imgWidth) / imgProps.width;
+
+ const maxHeight = pageHeight - 100; // 50pt margin top/bottom
+let finalImgHeight = imgHeight;
+let finalImgWidth = imgWidth;
+
+if (finalImgHeight > maxHeight) {
+  finalImgHeight = maxHeight;
+  finalImgWidth = (imgProps.width * finalImgHeight) / imgProps.height;
+}
+
+const marginX = (pageWidth - finalImgWidth) / 2;
+const marginY = 50;  // fixed top margin, ensures bottom never touches border
+
+  doc.addPage();
+  doc.addImage(groupCanvas, 'PNG', marginX, marginY, imgWidth, imgHeight);
+
+  document.body.removeChild(solutionGroupWrapper);
+}
+
+// === ADD PAGE NUMBERS ===
+const totalPages = doc.getNumberOfPages();
+doc.setFont("helvetica", "normal");
+doc.setFontSize(10);
+
+for (let i = 1; i <= totalPages; i++) {
+  doc.setPage(i);
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const pageNumText = `${i}`;
+
+  const isEven = i % 2 === 0;
+  const x = isEven ? 40 : pageWidth - 40;
+  const align = isEven ? "left" : "right";
+
+  doc.text(pageNumText, x, pageHeight - 20, { align });
+}
+// === ADD THANK YOU PAGE AT THE VERY END ===
+// === ADD THANK YOU PAGE AT THE VERY END ===
+doc.addPage();
+
+doc.setFont("helvetica", "bold");
+doc.setFontSize(22); // match Welcome page title
+doc.text("Thank You!", doc.internal.pageSize.getWidth() / 2, 150, { align: "center" });
+
+doc.setFont("helvetica", "normal");
+doc.setFontSize(16); // match Welcome page body
+const thankYouText = document.getElementById("thankYouMessage").value || 
+  "Thank you for your recent purchase!\n\nWe hope you enjoyed these puzzles.\n\nIf you can, please leave a review — it really helps!";
+doc.text(thankYouText, doc.internal.pageSize.getWidth() / 2, 220, {
+  align: "center",
+  maxWidth: 450
+});
+
+progressBar.style.width = "100%";
+progressBar.textContent = "Done!";
+progressBar.setAttribute("aria-valuenow", 100);
+
+      doc.save(`${baseTitle.replace(/[^a-zA-Z0-9]/g, '_') || 'WordSearch'}_${numPuzzles}_puzzles.pdf`);
+    });
+
+    const CELL_SIZE = 24;   // increase for readability
+    const HIGHLIGHT_THICKNESS = 18; 
+
+    const GRID_PADDING = 3; 
+    const GRID_BORDER_WIDTH = 2; 
+    const HIGHLIGHT_BUFFER = (CELL_SIZE - HIGHLIGHT_THICKNESS) / 2; 
+
+  // New argument: currentTrivia
+  function renderGrid(container, grid, wordsData, label, showAnswers, compactMode = false, currentTrivia = null) {
+  const thisCellSize = compactMode ? 7 : CELL_SIZE;
+  const thisHighlightThickness = compactMode ? 5 : HIGHLIGHT_THICKNESS;
+  
+  // Define border and padding based on CSS for precise offset calculation
+  const BORDER_WIDTH = 2;
+  const PADDING_WIDTH = 3;
+
+  container.innerHTML = ''; // Clear existing content
+
+  if (compactMode) {
+  const title = document.createElement("div");
+
+  title.textContent = label;
+  title.style.fontSize = "9px";
+  title.style.fontWeight = "bold";
+  title.style.marginTop = "2px";
+  title.style.marginBottom = "5px";
+  title.style.textAlign = "center";
+  container.appendChild(title);
+} else {
+    container.innerHTML = `<h6 class="mt-3 fw-bold">${label}</h6>`;
+  }
+  
+  // New: Add Trivia Box for Preview
+  if (currentTrivia && !compactMode) {
+      const triviaBox = document.createElement('div');
+      triviaBox.className = 'trivia-box';
+      const styledTrivia = `<i class="bi bi-lightbulb" style="filter: grayscale(100%); margin-right: 6px;"></i>${currentTrivia}`;
+triviaBox.innerHTML = styledTrivia;
+      container.appendChild(triviaBox);
+  }
+
+
+  const puzzleContainer = document.createElement('div');
+  puzzleContainer.className = 'puzzle-container';
+
+  const table = document.createElement('div');
+  table.className = 'grid';
+  if (compactMode) {
+    table.style.fontSize = "6px";
+  }
+  // The CSS for .grid sets padding: 3px and border: 2px
+  table.style.gridTemplateColumns = `repeat(${grid[0].length}, ${thisCellSize}px)`;
+
+  for (let r = 0; r < grid.length; r++) {
+    for (let c = 0; c < grid[r].length; c++) {
+      const cell = document.createElement('div');
+      cell.textContent = grid[r][c];
+      cell.style.width = `${thisCellSize}px`;
+      cell.style.height = `${thisCellSize}px`;
+	  cell.style.lineHeight = `${thisCellSize}px`;
+cell.style.fontSize = compactMode ? "6px" : "22px";
+cell.style.fontWeight = "500";
+cell.style.textTransform = "uppercase";
+cell.style.textAlign = "center";
+cell.style.padding = "0";
+cell.style.margin = "0";
+      table.appendChild(cell);
+    }
+  }
+
+  puzzleContainer.appendChild(table);
+  
+  
+
+  if (showAnswers && wordsData.length > 0) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'highlight-overlay');
+
+    // The SVG must account for the grid's padding AND border on both sides
+    const rawSvgWidth = grid[0].length * thisCellSize + (PADDING_WIDTH * 2) + (BORDER_WIDTH * 2);
+    const rawSvgHeight = grid.length * thisCellSize + (PADDING_WIDTH * 2) + (BORDER_WIDTH * 2);
+
+    svg.setAttribute('viewBox', `0 0 ${rawSvgWidth} ${rawSvgHeight}`);
+    svg.style.width = `${rawSvgWidth}px`;
+    svg.style.height = `${rawSvgHeight}px`;
+
+    wordsData.forEach(wordInfo => {
+      const [r1, c1] = wordInfo.start;
+      const [r2, c2] = wordInfo.end;
+      
+      // *** FIX APPLIED HERE: Add BORDER_WIDTH to the offset calculation ***
+      const offset = PADDING_WIDTH + BORDER_WIDTH;
+
+      const x1 = c1 * thisCellSize + thisCellSize / 2 + offset;
+      const y1 = r1 * thisCellSize + thisCellSize / 2 + offset;
+      const x2 = c2 * thisCellSize + thisCellSize / 2 + offset;
+      const y2 = r2 * thisCellSize + thisCellSize / 2 + offset;
+
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const pathLength = Math.sqrt(dx * dx + dy * dy);
+
+      const angleRad = Math.atan2(dy, dx);
+      const angleDeg = angleRad * 180 / Math.PI;
+
+      const rectWidth = pathLength + thisCellSize;
+      const rectHeight = thisHighlightThickness;
+
+      const midX = (x1 + x2) / 2;
+      const midY = (y1 + y2) / 2;
+
+      const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      rect.setAttribute('height', rectHeight);
+      rect.setAttribute('rx', rectHeight / 2);
+      rect.setAttribute('ry', rectHeight / 2);
+
+      rect.setAttribute('x', midX - rectWidth / 2);
+      rect.setAttribute('y', midY - rectHeight / 2);
+      rect.setAttribute('width', rectWidth);
+
+      rect.setAttribute('transform', `rotate(${angleDeg} ${midX} ${midY})`);
+      svg.appendChild(rect);
+    });
+
+    puzzleContainer.appendChild(svg);
+  }
+
+  container.appendChild(puzzleContainer);
+  
+  if (currentTrivia && !compactMode) {
+      const renderedTable = container.querySelector('.grid');
+      const renderedTriviaBox = container.querySelector('.trivia-box');
+      
+      if (renderedTable && renderedTriviaBox) {
+          // Get the calculated width of the grid table element
+          const gridWidth = renderedTable.offsetWidth;
+          
+          // Set the trivia box's max-width to the grid's width for a match
+          // Subtract a small amount (like 2px) to account for potential 
+          // minor rendering differences or borders in the table/box
+          renderedTriviaBox.style.maxWidth = `${gridWidth}px`;
+          
+          // We removed 'max-width: 450px;' from the CSS, so this should take effect.
+      }
+  }
+
+  if (!compactMode) {
+    const words = wordsData.map(w => w.text);
+    if (words.length === 0) return;
+
+    const columnCount = 4;
+    const wordColumns = Array.from({ length: columnCount }, () => []);
+
+    words.sort((a, b) => a.localeCompare(b)).forEach((word, i) => {
+      const capitalizedWord = word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+      wordColumns[i % columnCount].push(capitalizedWord);
+    });
+
+    const wordListWrapper = document.createElement('div');
+    wordListWrapper.className = 'word-list';
+
+    wordColumns.forEach(col => {
+      if (col.length > 0) {
+        const columnDiv = document.createElement('div');
+        columnDiv.innerHTML = col.join('<br>');
+        wordListWrapper.appendChild(columnDiv);
+      }
+    });
+
+    container.appendChild(wordListWrapper);
+  }
+}
+
+
+    function generateWordSearch(rows, cols, words, level) {
+      const grid = Array.from({ length: rows }, () => Array(cols).fill(''));
+      const placedWords = [];
+
+      const dirOptions = {
+        basic: [[0, 1], [1, 0]],  
+        intermediate: [[0, 1], [1, 0], [1, 1], [-1, 1]],  
+        advanced: [[0, 1], [1, 0], [1, 1], [-1, 1], [0, -1], [-1, 0], [1, -1], [-1, -1]]
+      };
+      const directions = dirOptions[level];
+
+      for (const word of words) {
+        let placed = false;
+        let tries = 0;
+        const upperCaseWord = word.toUpperCase(); 
+        while (!placed && tries < 3000) {
+          tries++;
+          const dir = directions[Math.floor(Math.random() * directions.length)];
+          const r = Math.floor(Math.random() * rows);
+          const c = Math.floor(Math.random() * cols);
+
+          if (canPlace(upperCaseWord, grid, r, c, dir)) {
+            for (let i = 0; i < upperCaseWord.length; i++) {
+              grid[r + i * dir[0]][c + i * dir[1]] = upperCaseWord[i];
+            }
+            placedWords.push({
+              text: word, 
+              start: [r, c],
+              end: [r + (upperCaseWord.length - 1) * dir[0], c + (upperCaseWord.length - 1) * dir[1]]
+            });
+            placed = true;
+          }
+        }
+      }
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (grid[r][c] === '') {
+            grid[r][c] = randomChar();
+          }
+        }
+      }
+      return { grid, placedWords };
+    }
+
+    function canPlace(word, grid, r, c, [dr, dc]) {
+      for (let i = 0; i < word.length; i++) {
+        const nr = r + i * dr;
+        const nc = c + i * dc;
+        if (nr < 0 || nc < 0 || nr >= grid.length || nc >= grid[0].length) {
+            return false;
+        }
+        const cell = grid[nr][nc];
+        if (cell !== '' && cell !== word[i]) { 
+            return false;
+        }
+      }
+      return true;
+    }
+
+    function randomChar() {
+      return String.fromCharCode(65 + Math.floor(Math.random() * 26));
+    }
+  </script>
+</body>
+</html>
